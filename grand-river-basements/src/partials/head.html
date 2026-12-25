@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#141414">
+<script>
+(function(){
+  document.documentElement.className += ' js-on';
+  setTimeout(function(){
+    if(!document.querySelector('.reveal.in')){
+      var els=document.querySelectorAll('.reveal');
+      for(var i=0;i<els.length;i++) els[i].classList.add('in');
+    }
+  },1500);
+})();
+</script>
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<link rel="canonical" href="{{CANONICAL}}">
+<meta name="author" content="{{BRAND}}">
+<meta property="og:type" content="{{OG_TYPE}}">
+<meta property="og:site_name" content="{{BRAND}}">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:url" content="{{CANONICAL}}">
+<meta property="og:locale" content="en_CA">
+<meta property="og:image" content="{{DOMAIN}}/{{OG_IMAGE}}">
+<meta property="og:image:alt" content="{{OG_ALT}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{TITLE}}">
+<meta name="twitter:description" content="{{DESC}}">
+<meta name="twitter:image" content="{{DOMAIN}}/{{OG_IMAGE}}">
+<meta name="geo.region" content="CA-ON">
+<meta name="geo.placename" content="{{PLACE}}, Ontario">
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="apple-touch-icon" href="/logo.png">
+{{JSONLD}}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Big+Shoulders+Display:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v={{BUILD_ID}}">
+<script async src="https://www.googletagmanager.com/gtag/js?id={{GA_ID}}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','{{GA_ID}}');</script>
+<script>window.SITE = { leadEndpoint: "{{LEAD_ENDPOINT}}", calcom: "{{CALCOM_URL}}" };</script>
+</head>
+<body>
+
+<div class="announce"><div class="wrap">
+  <span><strong>Free online estimate in 60 seconds</strong><span class="dot">·</span>Licensed &amp; insured<span class="dot">·</span>Local &amp; family-run</span>
+  <span class="alt">Cambridge · Kitchener · Waterloo · Guelph · Paris</span>
+</div></div>
+
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/" aria-label="Grand River Basements — home">
+    <img src="/logo.png" alt="Grand River Basements" width="160" height="144">
+  </a>
+  <nav class="navlinks">
+    <a href="/#services">Services</a>
+    <a href="/#ba">What we can do</a>
+    <a href="/#work">Work</a>
+    <a href="/#areas">Areas</a>
+    <a href="/basement-renovation-cost">Costs</a>
+    <a href="/#process">Process</a>
+    <a href="/#faq">FAQ</a>
+  </nav>
+  <div class="nav-cta">
+    <a class="tel" href="tel:{{PHONE_TEL}}">{{PHONE}}</a>
+    <a class="btn btn-primary" href="#estimate">Free estimate</a>
+    <button id="navToggle" class="nav-burger" aria-label="Open menu" aria-controls="navDrawer" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</div></header>
+
+<!-- mobile drawer -->
+<aside class="nav-drawer" id="navDrawer" aria-hidden="true">
+  <a href="/#services">Services</a>
+  <a href="/#ba">What we can do</a>
+  <a href="/#work">Recent work</a>
+  <a href="/#areas">Areas</a>
+  <a href="/basement-renovation-cost">Costs</a>
+  <a href="/#process">Process</a>
+  <a href="/#faq">FAQ</a>
+  <a class="tel" href="tel:{{PHONE_TEL}}">{{PHONE}}</a>
+  <a class="btn btn-primary" href="#estimate">Free estimate</a>
+</aside>
+<div class="nav-scrim" aria-hidden="true"></div>
+

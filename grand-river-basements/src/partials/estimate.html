@@ -1,0 +1,129 @@
+<!-- ========== ESTIMATE WIZARD ========== -->
+<section class="block" id="estimate" style="padding-top:0"><div class="wrap">
+  <div class="chapter reveal">
+    <div class="meta">
+      <span class="eyebrow"><span class="num">{{EST_CH}}</span><span class="rule"></span>Your estimate</span>
+    </div>
+    <h2>Get your ballpark in 60 seconds.</h2>
+  </div>
+
+  <div class="wizard reveal">
+    <div class="wz-aside">
+      <span class="eyebrow"><span class="num">04</span><span class="rule"></span>Free estimate</span>
+      <h2>Answer four short questions.</h2>
+      <p>You'll see an instant price range, then book a quick call-back for your accurate, no-obligation quote.</p>
+      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>Instant ballpark price, on the spot</span></div>
+      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>No obligation, no pushy sales calls</span></div>
+      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span>Pick your own call-back time</span></div>
+    </div>
+
+    <div class="wz-main">
+      <div id="wzForm">
+        <div class="progress"><div class="seg done"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div></div>
+
+        <div class="wz-step active" data-step="1">
+          <div class="step-label">Question 01 of 04</div>
+          <div class="step-q">What kind of basement project are you planning?</div>
+          <div class="opts" data-group="service">
+            <div class="opt" data-val="Legal basement apartment" data-key="apartment">Legal basement apartment</div>
+            <div class="opt" data-val="Full basement renovation" data-key="reno">Full basement renovation</div>
+            <div class="opt" data-val="Basement upgrades / additions" data-key="addition">Upgrades or additions</div>
+            <div class="opt" data-val="Basement bathroom" data-key="bath">Bathroom only</div>
+            <div class="opt" data-val="Waterproofing" data-key="water">Waterproofing</div>
+            <div class="opt" data-val="Not sure yet" data-key="unsure">Not sure yet</div>
+          </div>
+        </div>
+
+        <div class="wz-step" data-step="2">
+          <div class="step-label">Question 02 of 04</div>
+          <div class="step-q">Where is the home, and what's the basement like now?</div>
+          <div style="display:grid;gap:18px">
+            <div>
+              <div class="step-label" style="margin-bottom:8px">City</div>
+              <div class="opts" data-group="city">
+                <div class="opt" data-val="Cambridge">Cambridge</div>
+                <div class="opt" data-val="Kitchener">Kitchener</div>
+                <div class="opt" data-val="Waterloo">Waterloo</div>
+                <div class="opt" data-val="Guelph">Guelph</div>
+                <div class="opt" data-val="Paris">Paris</div>
+                <div class="opt" data-val="Nearby (Grand River region)">Nearby</div>
+              </div>
+            </div>
+            <div>
+              <div class="step-label" style="margin-bottom:8px">Current state</div>
+              <div class="opts" data-group="state">
+                <div class="opt" data-val="Unfinished / bare">Unfinished / bare</div>
+                <div class="opt" data-val="Partially finished">Partially finished</div>
+                <div class="opt" data-val="Fully finished — re-do">Fully finished — re-do</div>
+                <div class="opt" data-val="Has water issues">Has water issues</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wz-step" data-step="3">
+          <div class="step-label">Question 03 of 04</div>
+          <div class="step-q">Your timeline &amp; rough budget?</div>
+          <div style="display:grid;gap:18px">
+            <div>
+              <div class="step-label" style="margin-bottom:8px">Timeline</div>
+              <div class="opts" data-group="timeline">
+                <div class="opt" data-val="ASAP">ASAP</div>
+                <div class="opt" data-val="1–3 months">1–3 months</div>
+                <div class="opt" data-val="3–6 months">3–6 months</div>
+                <div class="opt" data-val="Just researching">Just researching</div>
+              </div>
+            </div>
+            <div>
+              <div class="step-label" style="margin-bottom:8px">Budget</div>
+              <div class="opts" data-group="budget">
+                <div class="opt" data-val="Under $25k">Under $25k</div>
+                <div class="opt" data-val="$25k–$50k">$25k–$50k</div>
+                <div class="opt" data-val="$50k–$85k">$50k–$85k</div>
+                <div class="opt" data-val="$85k+ / unsure">$85k+ / unsure</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wz-step" data-step="4">
+          <div class="step-label">Question 04 of 04</div>
+          <div class="step-q">Where should we send your estimate?</div>
+          <div class="fgrid">
+            <div class="fld"><label for="f_name">First name <span class="req">*</span></label><input type="text" id="f_name" placeholder="Jane"></div>
+            <div class="fld"><label for="f_last">Last name</label><input type="text" id="f_last" placeholder="Smith"></div>
+            <div class="fld"><label for="f_phone">Phone <span class="req">*</span></label><input type="tel" id="f_phone" placeholder="(519) 555-0123"></div>
+            <div class="fld"><label for="f_email">Email</label><input type="email" id="f_email" placeholder="jane@example.com"></div>
+            <div class="fld full"><label for="f_addr">Property address <span class="req">*</span></label><input type="text" id="f_addr" placeholder="123 Main St, Cambridge"></div>
+            <div class="fld full"><label for="f_notes">Anything else we should know?</label><textarea id="f_notes" placeholder="Layout ideas, accessibility needs, photos…"></textarea></div>
+          </div>
+        </div>
+
+        <div class="wz-nav">
+          <button class="lnk-back" id="btnBack" type="button">← Back</button>
+          <button class="btn btn-primary" id="btnNext" type="button">Continue →</button>
+        </div>
+      </div>
+
+      <!-- RESULT: ballpark + clarifying note + call-back calendar -->
+      <div class="wz-result" id="wzResult">
+        <div class="check"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h3>Here's your ballpark estimate</h3>
+        <div class="est"><div class="r-lbl" id="rService">Your project</div><div class="r-num" id="rRange">$55,000 – $110,000</div></div>
+        <div class="ballpark-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span><strong>This is a ballpark only.</strong> Every basement is different — book a quick call-back below and we'll give you an accurate, no-obligation estimate.</span>
+        </div>
+        <div class="cb-head"><div class="step-label">Book a free call-back</div><h4>Pick a time — we'll call you with your accurate estimate</h4></div>
+        <div class="cb-sync">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Synced live with {{BRAND}}'s calendar — only their open slots are shown
+        </div>
+        <div id="cal-embed" style="width:100%;min-height:520px;border-radius:12px;overflow:hidden;">
+          <p style="text-align:center;padding:40px 0;color:var(--ink-2);font-size:.9rem">Loading available times…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
