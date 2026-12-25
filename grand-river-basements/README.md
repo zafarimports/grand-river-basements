@@ -11,7 +11,10 @@ scheduler, and full local SEO. It costs almost nothing to run no matter how busy
 site.config.json          ← the ONE file you edit per site (name, phone, area, links)
 build.js                  ← run this to (re)build the website
 src/
-  template.html           ← the page layout (edit wording/sections here)
+  template.html           ← the homepage
+  pages.js                ← wording for city, service and guide pages, and every FAQ
+  partials/               ← shared top, estimate form and footer
+  htaccess                ← web server rules (becomes dist/.htaccess)
   styles.css              ← the design
   app.js                  ← calculator, wizard, calendar + where lead data is sent
 supabase/
@@ -28,8 +31,8 @@ In a terminal, from this folder:
 node build.js
 ```
 
-That regenerates the `dist/` folder: the homepage plus a page for each city, the sitemap,
-and robots.txt. **Always run this after editing the config or the template.**
+That regenerates the `dist/` folder: the homepage, the city, service and guide pages,
+the sitemap, robots.txt and llms.txt. **Always run this after editing the config or the template.**
 
 ## How to edit common things
 

@@ -133,6 +133,7 @@ async function finish() {
     ballpark: r.range, source: 'website-estimate', created_at: new Date().toISOString()
   };
   submitLead(payload);
+  track('generate_lead', { service: st.service, city: st.city, page: location.pathname });
 }
 
 async function submitLead(payload) {
@@ -192,7 +193,7 @@ function initCalEmbed() {
 }
 
 /* ---------- FAQ ---------- */
-document.querySelectorAll('.qa button').forEach(b => b.addEventListener('click', () => b.parentElement.classList.toggle('open')));
+document.querySelectorAll('.qa button').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-expanded', b.parentElement.classList.toggle('open'))));
 
 /* ---------- CITY CAROUSEL (drag + auto-scroll, seamless loop) ---------- */
 const ccTrack = document.getElementById('ccTrack');
@@ -233,3 +234,8 @@ if (navDrawer) navDrawer.querySelectorAll('a').forEach(a => a.addEventListener('
 const navScrim = document.querySelector('.nav-scrim');
 if (navScrim) navScrim.addEventListener('click', closeNav);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNav(); });
+
+/* ---------- ANALYTICS — estimate requests + phone/email taps (Google Analytics 4) ---------- */
+function track(name, params) { if (typeof gtag === 'function') gtag('event', name, params); }
+document.querySelectorAll('a[href^="tel:"]').forEach(a => a.addEventListener('click', () => track('phone_click', { page: location.pathname })));
+document.querySelectorAll('a[href^="mailto:"]').forEach(a => a.addEventListener('click', () => track('email_click', { page: location.pathname })));

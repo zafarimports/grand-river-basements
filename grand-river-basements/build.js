@@ -1,121 +1,183 @@
 #!/usr/bin/env node
-/* Build the static site from site.config.json + src/template.html
-   Usage: node build.js   ->   outputs everything into /dist  */
+/* Build the static site from site.config.json + src/
+   Usage: node build.js   ->   outputs everything into /dist
+   - src/template.html   homepage
+   - src/pages.js        words for the city, service and guide pages + all FAQs
+   - src/partials/       shared top, estimate form and footer */
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = __dirname;
-const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'site.config.json'), 'utf8'));
-const template = fs.readFileSync(path.join(ROOT, 'src', 'template.html'), 'utf8');
+const SRC = path.join(ROOT, 'src');
 const DIST = path.join(ROOT, 'dist');
+const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
+const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'site.config.json'), 'utf8'));
+const content = require('./src/pages.js');
+const appJs = read('app.js');
 const BUILD_ID = Date.now().toString(36); // cache-busts /styles.css and /app.js per build
 
-fs.rmSync(DIST, { recursive: true, force: true });
-fs.mkdirSync(DIST, { recursive: true });
+const esc = s => s.replace(/&(?!\w+;|#)/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const strip = s => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
 
-function localBusinessJsonLd() {
-  return {
-    "@context": "https://schema.org",
-    "@type": "GeneralContractor",
-    "name": cfg.brand,
-    "url": cfg.domain + "/",
-    "telephone": "+1-" + cfg.phoneTel.replace(/^1/, '').replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3'),
-    "priceRange": "$$",
-    "image": cfg.domain + "/og-image.jpg",
-    "address": { "@type": "PostalAddress", "streetAddress": cfg.address.street, "addressLocality": cfg.address.city, "addressRegion": cfg.address.region, "postalCode": cfg.address.postal, "addressCountry": "CA" },
-    "geo": { "@type": "GeoCoordinates", "latitude": cfg.geo.lat, "longitude": cfg.geo.lng },
-    "areaServed": cfg.cities.map(c => c.name + " ON"),
-    "openingHoursSpecification": [{ "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "08:00", "closes": "18:00" }],
-    "hasOfferCatalog": { "@type": "OfferCatalog", "name": "Basement Services", "itemListElement": [
-      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Legal Basement Apartments" } },
-      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Basement Bathrooms" } },
-      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Basement Renovations & Additions" } },
-      { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Basement Waterproofing" } }
-    ] }
-  };
+/* ---------- prices: read from app.js so pages always match the calculator ---------- */
+function constant(name) {
+  const m = appJs.match(new RegExp('const ' + name + ' = (\\{[^}]*\\})'));
+  if (!m) throw new Error('Could not find ' + name + ' in src/app.js');
+  return new Function('return ' + m[1])();
 }
-function faqJsonLd(areaName) {
-  return {
-    "@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
-      { "@type": "Question", "name": "Do you handle permits and architectural drawings?", "acceptedAnswer": { "@type": "Answer", "text": "We build basements to current Ontario code. Architectural drawings and permit applications are arranged separately by the homeowner — we're glad to point you to a designer we trust." } },
-      { "@type": "Question", "name": "How much does a legal basement apartment cost in " + areaName + "?", "acceptedAnswer": { "@type": "Answer", "text": "Most legal basement apartments range from about $45,000 to $85,000 depending on size, layout and finishes." } },
-      { "@type": "Question", "name": "What areas do you serve?", "acceptedAnswer": { "@type": "Answer", "text": "Cambridge, Kitchener, Waterloo, Guelph, Paris and the surrounding Grand River region." } },
-      { "@type": "Question", "name": "Do you offer financing?", "acceptedAnswer": { "@type": "Answer", "text": "Yes — flexible financing options are available so you can spread the cost of your project over time." } }
-    ]
-  };
+const PSF = constant('COST_PSF'), MULT = constant('TYPE_MULT');
+const money = n => '$' + (Math.round(n / 1000) * 1000).toLocaleString('en-CA');
+function range(type, size, finish) {
+  const base = size * PSF[finish] * (1 + MULT[type]);
+  return money(base * 0.9) + '–' + money(base * 1.2);
 }
-function jsonLdBlock(areaName) {
-  const a = JSON.stringify(localBusinessJsonLd());
-  const b = JSON.stringify(faqJsonLd(areaName));
-  return `<script type="application/ld+json">${a}</script>\n<script type="application/ld+json">${b}</script>`;
+const priceTable = type => `<div class="tbl"><table><thead><tr><th>Size</th><th>Basic</th><th>Standard</th><th>Premium</th></tr></thead><tbody>
+${[500, 750, 1000].map(s => `<tr><td>${s.toLocaleString('en-CA')} sq ft</td><td>${range(type, s, 'basic')}</td><td>${range(type, s, 'standard')}</td><td>${range(type, s, 'premium')}</td></tr>`).join('\n')}
+</tbody></table></div>`;
+const fillPrices = s => s
+  .replace(/\{\{TABLE:(\w+)\}\}/g, (_, t) => priceTable(t))
+  .replace(/\{\{RANGE:(\w+):(\d+):(\w+)\}\}/g, (_, t, s, f) => range(t, +s, f));
+
+/* ---------- structured data ---------- */
+const BIZ = cfg.domain + '/#business';
+const SITE = cfg.domain + '/#website';
+const business = {
+  "@type": "GeneralContractor", "@id": BIZ,
+  "name": cfg.brand, "url": cfg.domain + "/",
+  "description": `${cfg.brand} is a family-run basement contractor in ${cfg.baseCity}, Ontario. It builds legal basement apartments and does basement renovations, bathrooms and waterproofing in ${cfg.cities.map(c => c.name).join(', ')}.`,
+  "telephone": "+1-" + cfg.phoneTel.replace(/^1/, '').replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3'),
+  "email": cfg.email, "priceRange": "$$",
+  "logo": cfg.domain + "/logo.png", "image": cfg.domain + "/p1-white-kitchen.webp",
+  // No street address, map pin or hours: add them only when they match the Google Business Profile exactly.
+  "address": { "@type": "PostalAddress", "addressLocality": cfg.baseCity, "addressRegion": "ON", "addressCountry": "CA" },
+  "areaServed": cfg.cities.map(c => ({ "@type": "City", "name": c.name + ", Ontario" })),
+  "hasOfferCatalog": { "@type": "OfferCatalog", "name": "Basement services", "itemListElement": content.services.map(s => ({ "@type": "Offer", "itemOffered": { "@type": "Service", "name": s.name, "url": cfg.domain + '/' + s.slug } })) }
+};
+const website = { "@type": "WebSite", "@id": SITE, "url": cfg.domain + "/", "name": cfg.brand, "inLanguage": "en-CA", "publisher": { "@id": BIZ } };
+const faqLd = (faq, url) => ({ "@type": "FAQPage", "@id": url + '#faq', "mainEntity": faq.map(f => ({ "@type": "Question", "name": f.q, "acceptedAnswer": { "@type": "Answer", "text": f.a } })) });
+const crumbLd = p => ({ "@type": "BreadcrumbList", "itemListElement": [{ "@type": "ListItem", "position": 1, "name": "Home", "item": cfg.domain + "/" }, { "@type": "ListItem", "position": 2, "name": p.name, "item": cfg.domain + '/' + p.slug }] });
+function mainLd(p, url) {
+  const image = cfg.domain + '/' + p.photo.file;
+  if (p.kind === 'guide') return { "@type": "Article", "headline": strip(p.h1), "description": p.desc, "image": image, "datePublished": content.UPDATED, "dateModified": content.UPDATED, "inLanguage": "en-CA", "author": { "@id": BIZ }, "publisher": { "@id": BIZ }, "mainEntityOfPage": url };
+  return { "@type": "Service", "name": strip(p.h1), "serviceType": p.kind === 'city' ? 'Basement renovation' : p.name, "description": p.desc, "url": url, "image": image, "provider": { "@id": BIZ }, "areaServed": (p.kind === 'city' ? [p] : cfg.cities).map(c => ({ "@type": "City", "name": c.name + ", Ontario" })) };
+}
+const ld = graph => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, '\\u003c')}</script>`;
+
+/* ---------- shared blocks ---------- */
+const faqHtml = faq => `<div class="faq reveal">
+${faq.map(f => `    <div class="qa"><button type="button" aria-expanded="false">${esc(f.q)} <span class="pm" aria-hidden="true">+</span></button><div class="ans"><p>${esc(f.a)}</p></div></div>`).join('\n')}
+  </div>`;
+const BLURB = { 'basement-renovation-cost': 'Prices by size, finish and project', 'legal-basement-requirements-ontario': 'Ceilings, fire separation, exits, permits', 'egress-window-size-ontario': 'Sizes for bedrooms and rental units' };
+const guideLinks = skip => `<nav class="links" aria-label="Guides">
+${content.guides.filter(g => g.slug !== skip).map(g => `    <a href="/${g.slug}">${g.name}<small>${BLURB[g.slug]}</small></a>`).join('\n')}
+  </nav>`;
+
+function inner(p) {
+  const cityName = p.kind === 'city' ? p.name : cfg.region;
+  return `{{>head}}
+<main>
+<div class="wrap crumbs"><a href="/">Home</a><span aria-hidden="true">/</span>${p.name}</div>
+<section class="phero"><div class="wrap">
+  <div>
+    <span class="eyebrow"><span class="rule"></span>${{ city: 'Service area', service: 'Service', guide: 'Guide · Updated ' + new Date(content.UPDATED + 'T12:00:00Z').toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' }) }[p.kind]}</span>
+    <h1>${p.h1}</h1>
+    <p class="answer">${p.answer}</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#estimate">Get my free ${p.kind === 'city' ? p.name + ' ' : ''}estimate</a>
+      <span class="alt">or call <a href="tel:{{PHONE_TEL}}">{{PHONE}}</a></span>
+    </div>
+  </div>
+  <figure><img src="/${p.photo.file}" alt="${p.photo.alt}" width="1100" height="720" fetchpriority="high"><figcaption>${p.photo.cap}</figcaption></figure>
+</div></section>
+<div class="prose">
+${p.sections.map(([h, body]) => `<section>\n<h2>${h}</h2>\n${body}\n</section>`).join('\n')}
+${p.after ? `<section>${p.after}</section>` : ''}
+</div>
+<section class="block" id="faq" style="padding-top:20px"><div class="wrap">
+  <div class="chapter"><div class="meta"><span class="eyebrow"><span class="rule"></span>Questions</span></div><h2>${p.kind === 'city' ? p.name + ' basement questions' : 'Common questions'}</h2></div>
+  ${faqHtml(p.faq)}
+  ${guideLinks(p.slug)}
+</div></section>
+{{>estimate}}
+</main>
+{{>footer}}`.replace(/\{\{REGION\}\}/g, cityName);
 }
 
-function render(tokens) {
-  let html = template;
-  for (const [k, v] of Object.entries(tokens)) {
-    html = html.split('{{' + k + '}}').join(v);
-  }
+/* ---------- render ---------- */
+const base = {
+  LEAD_ENDPOINT: cfg.integrations.leadEndpoint, CALCOM_URL: cfg.integrations.calcomUrl, GA_ID: cfg.integrations.gaId,
+  BRAND: cfg.brand, DOMAIN: cfg.domain, PHONE: cfg.phone, PHONE_TEL: cfg.phoneTel, EMAIL: cfg.email,
+  REGION: cfg.region, LOC_ADJ: cfg.regionLocAdj, AREA_NAME: cfg.regionAreaName, BUILD_ID
+};
+function render(source, tokens) {
+  let html = source.replace(/\{\{>(\w+)\}\}/g, (_, n) => read(`partials/${n}.html`));
+  html = html.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in tokens ? tokens[k] : k in base ? base[k] : m));
+  html = fillPrices(html);
+  const left = html.match(/\{\{[^}]*\}\}/);
+  if (left) throw new Error('Unfilled placeholder: ' + left[0]);
   return html;
 }
 
-const pages = [];
+fs.rmSync(DIST, { recursive: true, force: true });
+fs.mkdirSync(DIST, { recursive: true });
+const urls = [];
+function write(file, url, html) { fs.writeFileSync(path.join(DIST, file), html); if (url) urls.push(url); }
 
-// ---- home ----
-pages.push({
-  file: 'index.html',
-  url: cfg.domain + '/',
-  tokens: {
-    TITLE: `Basement Apartments, Bathrooms & Waterproofing | ${cfg.brand} — Cambridge, Kitchener, Waterloo, Guelph & Paris`,
-    DESC: `Legal basement apartments, bathrooms, renovations & waterproofing in Cambridge, Kitchener, Waterloo, Guelph & Paris. Free online estimate, instant cost calculator, book a call-back. Licensed & insured.`,
-    CANONICAL: cfg.domain + '/',
-    JSONLD: jsonLdBlock(cfg.regionAreaName),
-    LEAD_ENDPOINT: cfg.integrations.leadEndpoint,
-    CALCOM_URL: cfg.integrations.calcomUrl,
-    MARK: cfg.mark, BRAND: cfg.brand, DOMAIN: cfg.domain, PHONE: cfg.phone, PHONE_TEL: cfg.phoneTel, EMAIL: cfg.email,
-    REGION: cfg.region, LOC_ADJ: cfg.regionLocAdj, AREA_NAME: cfg.regionAreaName,
-    BUILD_ID
-  }
-});
+const homeUrl = cfg.domain + '/';
+write('index.html', homeUrl, render(read('template.html'), {
+  TITLE: 'Basement Renovations Cambridge &amp; KW | Grand River Basements',
+  DESC: 'Legal basement apartments, renovations, bathrooms &amp; waterproofing in Cambridge, Kitchener, Waterloo, Guelph &amp; Paris. Free 60-second estimate.',
+  CANONICAL: homeUrl, OG_TYPE: 'website', OG_IMAGE: 'p1-white-kitchen.webp', OG_ALT: 'Finished basement apartment with white kitchen and dining area', PLACE: cfg.baseCity, EST_CH: 'Ch. 07',
+  JSONLD: ld([business, website, faqLd(content.HOME_FAQ, homeUrl)]),
+  FAQ: faqHtml(content.HOME_FAQ), GUIDES: guideLinks()
+}));
 
-// ---- city pages ----
-for (const c of cfg.cities) {
-  pages.push({
-    file: c.slug + '.html',
-    url: cfg.domain + '/' + c.slug,
-    tokens: {
-      TITLE: `Basement Apartments & Renovations in ${c.name} | ${cfg.brand}`,
-      DESC: `Legal basement apartments, bathrooms, renovations & waterproofing in ${c.name}, Ontario. Free instant estimate and cost calculator. Licensed & insured basement specialists.`,
-      CANONICAL: cfg.domain + '/' + c.slug,
-      JSONLD: jsonLdBlock(c.name),
-      LEAD_ENDPOINT: cfg.integrations.leadEndpoint,
-      CALCOM_URL: cfg.integrations.calcomUrl,
-      MARK: cfg.mark, BRAND: cfg.brand, DOMAIN: cfg.domain, PHONE: cfg.phone, PHONE_TEL: cfg.phoneTel, EMAIL: cfg.email,
-      REGION: c.name, LOC_ADJ: c.name, AREA_NAME: c.name,
-      BUILD_ID
-    }
-  });
+for (const p of content.pages) {
+  const url = homeUrl + p.slug;
+  p.faq = p.faq.map(f => ({ q: f.q, a: fillPrices(f.a) }));
+  write(p.slug + '.html', url, render(inner(p), {
+    TITLE: esc(p.title), DESC: esc(p.desc), CANONICAL: url, OG_TYPE: p.kind === 'guide' ? 'article' : 'website',
+    OG_IMAGE: p.photo.file, OG_ALT: p.photo.alt, PLACE: p.kind === 'city' ? p.name : cfg.baseCity, EST_CH: 'Next step',
+    JSONLD: ld([business, website, mainLd(p, url), crumbLd(p), faqLd(p.faq, url)])
+  }));
 }
 
-// write pages
-for (const p of pages) {
-  fs.writeFileSync(path.join(DIST, p.file), render(p.tokens));
-}
+write('404.html', null, render(`{{>head}}
+<main><section class="phero"><div class="wrap"><div><h1>That page isn't here.</h1><p class="answer">The link may be old. Go to the <a href="/">homepage</a>, or call <a href="tel:{{PHONE_TEL}}">{{PHONE}}</a>.</p></div></div></section></main>
+{{>footer}}`, { TITLE: 'Page not found | Grand River Basements', DESC: 'This page could not be found.', CANONICAL: homeUrl, OG_TYPE: 'website', OG_IMAGE: 'p1-white-kitchen.webp', OG_ALT: '', PLACE: cfg.baseCity, JSONLD: '' })
+  .replace('content="index, follow"', 'content="noindex"').replace(/<link rel="canonical".*\n/, '').replaceAll('href="#estimate"', 'href="/#estimate"'));
 
-// copy static assets
-fs.copyFileSync(path.join(ROOT, 'src', 'styles.css'), path.join(DIST, 'styles.css'));
-fs.copyFileSync(path.join(ROOT, 'src', 'app.js'), path.join(DIST, 'app.js'));
-for (const f of ['hero.webp','ba-before.webp','ba-after.webp','p1-white-kitchen.webp','p2-walnut-kitchen.webp','p3-bathroom.webp','p4-exterior.webp','areas-feature.webp','logo.png']) {
-  fs.copyFileSync(path.join(ROOT, 'src', f), path.join(DIST, f));
-}
+/* ---------- static files ---------- */
+for (const f of ['styles.css', 'app.js', 'ba-before.webp', 'ba-after.webp', 'p1-white-kitchen.webp', 'p2-walnut-kitchen.webp', 'p3-bathroom.webp', 'p4-exterior.webp', 'areas-feature.webp', 'logo.png'])
+  fs.copyFileSync(path.join(SRC, f), path.join(DIST, f));
+fs.copyFileSync(path.join(SRC, 'htaccess'), path.join(DIST, '.htaccess'));
 
-// sitemap + robots
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+fs.writeFileSync(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map(p => `  <url><loc>${p.url}</loc></url>`).join('\n')}
-</urlset>`;
-fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemap);
-fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${cfg.domain}/sitemap.xml\n`);
+${urls.map(u => `  <url><loc>${u}</loc><lastmod>${content.UPDATED}</lastmod></url>`).join('\n')}
+</urlset>
+`);
+// "*" already covers search and AI crawlers (Googlebot, GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot...)
+fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${cfg.domain}/sitemap.xml\n`);
 
-console.log('Built ' + pages.length + ' pages into /dist:');
-pages.forEach(p => console.log('  - ' + p.file + '  (' + p.url + ')'));
-console.log('  + styles.css, app.js, sitemap.xml, robots.txt');
+const list = ps => ps.map(p => `- [${p.name}](${homeUrl}${p.slug}): ${p.desc}`).join('\n');
+fs.writeFileSync(path.join(DIST, 'llms.txt'), `# ${cfg.brand}
+
+> ${business.description}
+
+- Phone: ${cfg.phone}
+- Email: ${cfg.email}
+- Typical prices (CAD): legal basement apartment $55,000–$110,000; full basement renovation $30,000–$75,000; basement bathroom $15,000–$28,000; waterproofing $7,000–$22,000
+
+## Services
+${list(content.services)}
+
+## Service areas
+${list(content.cities)}
+
+## Guides
+${list(content.guides)}
+`);
+
+console.log(`Built ${urls.length} pages into /dist (+ 404, sitemap, robots, llms.txt, .htaccess)`);
+urls.forEach(u => console.log('  - ' + u));

@@ -1,0 +1,35 @@
+# Clean addresses: /kitchener serves kitchener.html
+Options -MultiViews
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+RewriteEngine On
+
+# One address for the site: https://www. Only runs once the security
+# certificate works, so it can never lock visitors out.
+RewriteCond %{HTTPS} on
+RewriteCond %{HTTP_HOST} ^grandriverbasement\.ca$ [NC]
+RewriteRule ^(.*)$ https://www.grandriverbasement.ca/$1 [R=301,L]
+
+# /index.html -> /   and   /kitchener.html -> /kitchener
+RewriteCond %{THE_REQUEST} \s/+index\.html[\s?]
+RewriteRule ^ / [R=301,L]
+RewriteCond %{THE_REQUEST} \s/+([^.\s?]+)\.html[\s?]
+RewriteRule ^ /%1 [R=301,L]
+
+# /kitchener/ -> /kitchener
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^([^.]+)$ $1.html [L]
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/webp "access plus 1 month"
+  ExpiresByType image/png "access plus 1 month"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+</IfModule>
