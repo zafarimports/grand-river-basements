@@ -2,7 +2,9 @@
 /**
  * Chat endpoints for the website assistant (no WordPress, no database).
  *   POST api.php?do=chat     {message}                             → the answer
- *   POST api.php?do=request  {name, email, phone, message, chat}   → sent to the same place as estimate requests
+ *   POST api.php?do=request  {name, email, phone, message, chat}   → a lead from the chat
+ *   POST api.php?do=estimate {name, phone, address, service, ...}  → a lead from the estimate form
+ * Every lead is emailed to the business and saved in a private file above the public web folder.
  * key.php (the TypeSafe key) is written at deploy time from a GitHub secret. Without it the
  * assistant still answers by keywords.
  */
@@ -63,6 +65,47 @@ function field(array $in, string $k, int $max): string
     return trim(mb_substr((string) preg_replace('/[\x00-\x08\x0B-\x1F\x7F]/u', '', $v), 0, $max));
 }
 
+/** Emails the lead and saves a copy where no web visitor can open it. True if at least one worked. */
+function deliver(array $lead, array $config): bool
+{
+    $lead = ['received' => gmdate('Y-m-d H:i') . ' UTC'] + $lead;
+
+    $saved = false;
+    $root = realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: dirname(__DIR__);
+    $dir = dirname($root) . '/website-leads';
+    if (is_dir($dir) || @mkdir($dir, 0700)) {
+        $saved = @file_put_contents($dir . '/leads.jsonl', json_encode($lead, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX) !== false;
+        @chmod($dir . '/leads.jsonl', 0600);
+    }
+
+    $text = '';
+    foreach ($lead as $k => $v) {
+        if ($v !== '') {
+            $text .= ucfirst(str_replace('_', ' ', $k)) . ': ' . $v . "\n";
+        }
+    }
+    $oneLine = static fn (string $s): string => trim((string) preg_replace('/\s+/u', ' ', $s));
+    $subject = $oneLine('New website lead: ' . $lead['name'] . ', ' . $lead['service'] . ($lead['city'] !== '' ? ' in ' . $lead['city'] : ''));
+    $headers = ['From' => $config['business'] . ' website <' . $config['email'] . '>', 'Content-Type' => 'text/plain; charset=UTF-8', 'Content-Transfer-Encoding' => 'base64'];
+    if (filter_var($lead['email'], FILTER_VALIDATE_EMAIL)) {
+        $headers['Reply-To'] = $lead['email'];
+    }
+    $mailed = @mail($config['email'], '=?UTF-8?B?' . base64_encode($subject) . '?=', chunk_split(base64_encode($text)), $headers, '-f' . $config['email']);
+
+    if (!$saved || !$mailed) {
+        error_log('Website lead: saved=' . (int) $saved . ' emailed=' . (int) $mailed);
+    }
+    return $saved || $mailed;
+}
+
+/** Stops a flood of fake leads. */
+function guard_leads(string $who, string $phone): void
+{
+    if (!allowed('request|' . $who, 6, 3600) || !allowed('requests', 60, 3600)) {
+        out(429, ['error' => "Please call {$phone} and we'll help you right away."]);
+    }
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     out(405, ['error' => 'Method not allowed.']);
 }
@@ -99,9 +142,7 @@ if (($_GET['do'] ?? '') === 'request') {
     if ($name === '' || ($email !== '' && !$emailOk) || (!$emailOk && strlen((string) preg_replace('/\D/', '', $tel)) < 10)) {
         out(400, ['error' => 'Please add your name and a working email or phone number.']);
     }
-    if (!allowed('request|' . $who, 4, 3600) || !allowed('requests', 60, 3600)) {
-        out(429, ['error' => "Please call {$phone} and we'll help you right away."]);
-    }
+    guard_leads($who, $phone);
     $chat = [];
     foreach (array_slice(is_array($in['chat'] ?? null) ? $in['chat'] : [], -8) as $t) {
         if (is_array($t)) {
@@ -109,14 +150,23 @@ if (($_GET['do'] ?? '') === 'request') {
         }
     }
     $notes = trim(field($in, 'message', 1000) . ($chat ? "\n\nChat so far:\n" . implode("\n", $chat) : ''));
-    // Same fields as the estimate form, so it arrives and is saved the same way.
-    $lead = ['name' => $name, 'phone' => $tel ?: '-', 'address' => '-', 'email' => $email, 'notes' => $notes,
-        'service' => 'Website chat', 'current_state' => '-', 'city' => '-', 'timeline' => '-', 'budget' => '-', 'ballpark' => '-',
-        'source' => 'website-chat', 'created_at' => gmdate('Y-m-d\TH:i:s\Z')];
-    $res = post_json($config['lead_endpoint'], ['Content-Type' => 'application/json'], (string) json_encode($lead), 12);
-    if ($res['code'] !== 200) {
+    $lead = ['name' => $name, 'phone' => $tel, 'email' => $email, 'service' => 'website chat', 'city' => '', 'notes' => $notes];
+    if (!deliver($lead, $config)) {
         out(502, ['error' => "That didn't send. Please call {$phone}."]);
     }
     out(200, ['ok' => true]);
+}
+
+if (($_GET['do'] ?? '') === 'estimate') {
+    $lead = [];
+    foreach (['name' => 80, 'phone' => 30, 'email' => 120, 'address' => 200, 'city' => 60, 'service' => 80, 'current_state' => 80, 'timeline' => 80, 'budget' => 80, 'ballpark' => 80, 'notes' => 1500] as $k => $max) {
+        $lead[$k] = field($in, $k, $max);
+    }
+    if ($lead['name'] === '' || $lead['phone'] === '') {
+        out(400, ['error' => 'Please add your name and phone number.']);
+    }
+    guard_leads($who, $phone);
+    $ok = deliver($lead, $config);
+    out($ok ? 200 : 502, ['ok' => $ok]);
 }
 out(404, ['error' => 'Not found.']);

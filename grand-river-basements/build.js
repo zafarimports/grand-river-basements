@@ -171,7 +171,7 @@ fs.copyFileSync(path.join(SRC, 'htaccess'), path.join(DIST, '.htaccess'));
 const CHAT = path.join(DIST, 'assistant');
 fs.mkdirSync(CHAT);
 for (const f of ['api.php', 'brain.php', 'jev.php', 'assistant.js', 'assistant.css']) fs.copyFileSync(path.join(SRC, 'assistant', f), path.join(CHAT, f));
-fs.writeFileSync(path.join(CHAT, 'business.json'), JSON.stringify({ ...chat, phone: cfg.phone, lead_endpoint: cfg.integrations.leadEndpoint }));
+fs.writeFileSync(path.join(CHAT, 'business.json'), JSON.stringify({ ...chat, phone: cfg.phone, email: cfg.email }));
 // The TypeSafe key comes from the TYPESAFE_KEY secret at deploy time and is never stored in the repository.
 const key = (process.env.TYPESAFE_KEY || '').trim();
 if (key) {

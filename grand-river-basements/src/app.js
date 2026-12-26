@@ -143,8 +143,12 @@ async function submitLead(payload) {
     return; // demo mode — prototype shows the flow without a live backend
   }
   try {
-    await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  } catch (e) { console.error('Lead submit failed:', e); }
+    const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+  } catch (e) {
+    console.error('Lead submit failed:', e);
+    document.getElementById('rFailed').hidden = false; // never let a lead vanish without telling the visitor
+  }
 }
 
 /* ---------- CALL-BACK BOOKING — Cal.com (syncs live with client's Google/Apple calendar) ----------
