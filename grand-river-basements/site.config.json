@@ -18,7 +18,7 @@
   ],
   "integrations": {
     "gaId": "G-42S5M6THDP",
-    "leadEndpoint": "https://zlexgdjjtkizcglwvjyj.supabase.co/functions/v1/notify-lead",
+    "leadEndpoint": "/assistant/api.php?do=estimate",
     "calcomUrl": "grandriverbasements/free-estimate-consultation"
   }
 }

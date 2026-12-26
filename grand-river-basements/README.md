@@ -62,26 +62,12 @@ Cost: **$0**, even with lots of traffic. Every time the repo changes, the site r
 
 ---
 
-## Step 2 — Make the lead alerts work (Supabase + email, free)
+## Step 2 — Lead alerts (built in)
 
-1. Create a free project at **supabase.com**.
-2. **SQL Editor** → paste `supabase/schema.sql` → Run (creates the leads table).
-3. Install the Supabase CLI and deploy the function (Claude Code can run these):
-   ```
-   supabase functions deploy notify-lead --no-verify-jwt
-   ```
-4. In **Edge Functions → Secrets**, add:
-   - `RESEND_API_KEY` (from resend.com — free email)
-   - `FROM_EMAIL` (a verified sender, e.g. leads@yourdomain.ca)
-   - `NOTIFY_EMAIL` (the client's email to alert)
-5. Copy the function's URL and paste it into `site.config.json` →
-   `integrations.leadEndpoint`, then `node build.js` and redeploy.
-
-Now every estimate request is saved AND emails the client instantly. **Cost: free.**
-
-### Optional — also text the client (~CA$2/month)
-Add these secrets too: `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_FROM`, `NOTIFY_PHONE`.
-A Twilio number is ~CA$2/month plus about 1¢ per text. Leave them out to stay 100% free.
+Estimate and chat requests go to `assistant/api.php`, which emails them to `email` in
+`site.config.json` and saves a copy in `website-leads/leads.jsonl`, one folder above
+`public_html`, where web visitors cannot open it. The mailbox must exist on this domain.
+`supabase/` holds the old lead service, which is no longer used.
 
 ---
 
