@@ -38,6 +38,8 @@
   var CHAT_ICON = 'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 20l1.1-4.6A8.4 8.4 0 1 1 21 11.5z'
   var CLOSE_ICON = 'M18 6 6 18M6 6l12 12'
   var SEND_ICON = 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z'
+  /** No connection, or a reply that is not ours: show words a visitor can use, not a browser error. */
+  function unreachable() { throw new Error('That didn’t go through. Please try again, or call ' + C.phone + '.') }
   /** Google Analytics: counts only, never what a visitor typed. */
   function event(name, params) { params.page = location.pathname; if (typeof window.gtag === 'function') window.gtag('event', name, params) }
   function store(kind, key, value) {
@@ -133,7 +135,7 @@
       method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
       body: JSON.stringify({ message: content, history: hist }),
     })
-      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'error'); return d }) })
+      .catch(unreachable).then(function (r) { return r.json().catch(unreachable).then(function (d) { if (!r.ok) throw new Error(d.error || 'error'); return d }) })
       .then(function (d) { messages.push({ role: 'assistant', text: d.answer, chips: d.chips || [], links: d.links || [], form: d.form, route: d.route }) })
       .catch(function (e) {
         messages.push({ role: 'assistant', text: e && e.message && e.message !== 'error' ? e.message : 'Sorry, something went wrong. Leave your details and we’ll get back to you.', form: 'contact' })
@@ -159,7 +161,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
         body: JSON.stringify({ name: name.value, email: email.value, phone: phone.value, message: note.value, website: trap.value, chat: history() }),
       })
-        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'Please try again.'); return d }) })
+        .catch(unreachable).then(function (r) { return r.json().catch(unreachable).then(function (d) { if (!r.ok) throw new Error(d.error || 'Please try again.'); return d }) })
         .then(function () { m.sent = true; event('generate_lead', { service: 'Website chat' }); save(); render() })
         .catch(function (e2) { err.textContent = e2.message; button.disabled = false })
     })

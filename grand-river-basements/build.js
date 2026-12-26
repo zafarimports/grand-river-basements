@@ -107,7 +107,7 @@ ${p.after ? `<section>${p.after}</section>` : ''}
 const chat = JSON.parse(JSON.stringify(require('./src/assistant/business.js')).replace(/\{\{PHONE\}\}/g, cfg.phone));
 const chatWidget = {
   api: '/assistant/api.php?do=', name: chat.assistant_name, business: chat.business, greeting: chat.greeting,
-  chips: [...chat.start_chips, chat.person_chip], labelPhrases: chat.label_phrases, colors: chat.colors, font: chat.font, privacy: chat.privacy_note
+  chips: [...chat.start_chips, chat.person_chip], labelPhrases: chat.label_phrases, colors: chat.colors, font: chat.font, privacy: chat.privacy_note, phone: cfg.phone
 };
 { // stop the build if an answer links to a missing page or offers a missing topic
   const labels = Object.values(chat.topics).map(t => t.label);
