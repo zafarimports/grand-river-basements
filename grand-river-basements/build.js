@@ -103,11 +103,27 @@ ${p.after ? `<section>${p.after}</section>` : ''}
 {{>footer}}`.replace(/\{\{REGION\}\}/g, cityName);
 }
 
+/* ---------- chat assistant ---------- */
+const chat = JSON.parse(JSON.stringify(require('./src/assistant/business.js')).replace(/\{\{PHONE\}\}/g, cfg.phone));
+const chatWidget = {
+  api: '/assistant/api.php?do=', name: chat.assistant_name, business: chat.business, greeting: chat.greeting,
+  chips: [...chat.start_chips, chat.person_chip], labelPhrases: chat.label_phrases, colors: chat.colors, font: chat.font, privacy: chat.privacy_note, phone: cfg.phone
+};
+{ // stop the build if an answer links to a missing page or offers a missing topic
+  const labels = Object.values(chat.topics).map(t => t.label);
+  for (const t of Object.values(chat.topics)) {
+    for (const [, url] of t.links) if (!url.startsWith('/#') && !content.pages.some(p => '/' + p.slug === url)) throw new Error('Chat answer links to a missing page: ' + url);
+    for (const n of t.next) if (!labels.includes(n)) throw new Error('Chat topic not found: ' + n);
+  }
+  for (const n of chat.start_chips) if (!labels.includes(n)) throw new Error('Chat topic not found: ' + n);
+}
+
 /* ---------- render ---------- */
 const base = {
   LEAD_ENDPOINT: cfg.integrations.leadEndpoint, CALCOM_URL: cfg.integrations.calcomUrl, GA_ID: cfg.integrations.gaId,
   BRAND: cfg.brand, DOMAIN: cfg.domain, PHONE: cfg.phone, PHONE_TEL: cfg.phoneTel, EMAIL: cfg.email,
-  REGION: cfg.region, LOC_ADJ: cfg.regionLocAdj, AREA_NAME: cfg.regionAreaName, BUILD_ID
+  REGION: cfg.region, LOC_ADJ: cfg.regionLocAdj, AREA_NAME: cfg.regionAreaName, BUILD_ID,
+  ASSISTANT: JSON.stringify(chatWidget).replace(/</g, '\\u003c')
 };
 function render(source, tokens) {
   let html = source.replace(/\{\{>(\w+)\}\}/g, (_, n) => read(`partials/${n}.html`));
@@ -151,6 +167,17 @@ write('404.html', null, render(`{{>head}}
 for (const f of ['styles.css', 'app.js', 'ba-before.webp', 'ba-after.webp', 'p1-white-kitchen.webp', 'p2-walnut-kitchen.webp', 'p3-bathroom.webp', 'p4-exterior.webp', 'areas-feature.webp', 'logo.png'])
   fs.copyFileSync(path.join(SRC, f), path.join(DIST, f));
 fs.copyFileSync(path.join(SRC, 'htaccess'), path.join(DIST, '.htaccess'));
+
+const CHAT = path.join(DIST, 'assistant');
+fs.mkdirSync(CHAT);
+for (const f of ['api.php', 'brain.php', 'jev.php', 'assistant.js', 'assistant.css']) fs.copyFileSync(path.join(SRC, 'assistant', f), path.join(CHAT, f));
+fs.writeFileSync(path.join(CHAT, 'business.json'), JSON.stringify({ ...chat, phone: cfg.phone, lead_endpoint: cfg.integrations.leadEndpoint }));
+// The TypeSafe key comes from the TYPESAFE_KEY secret at deploy time and is never stored in the repository.
+const key = (process.env.TYPESAFE_KEY || '').trim();
+if (key) {
+  if (!/^[\w.\-]+$/.test(key)) throw new Error('TYPESAFE_KEY contains unexpected characters');
+  fs.writeFileSync(path.join(CHAT, 'key.php'), `<?php return '${key}';\n`);
+}
 
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

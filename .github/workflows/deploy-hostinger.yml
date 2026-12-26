@@ -6,6 +6,8 @@ name: Deploy to Hostinger (FTP)
 #
 # Required repository secret (Settings -> Secrets and variables -> Actions):
 #   FTP_PASSWORD  - the password for the FTP user in FTP_USERNAME below
+# Optional repository secret:
+#   TYPESAFE_KEY  - TypeSafe API key for the chat assistant
 #
 # If the FTP host, username, or target directory ever change, edit the env
 # block below — nothing else needs to change.
@@ -43,6 +45,9 @@ jobs:
       - name: Build the static site
         working-directory: grand-river-basements
         run: node build.js
+        env:
+          # Optional: lets the chat assistant understand questions its keywords miss.
+          TYPESAFE_KEY: ${{ secrets.TYPESAFE_KEY }}
 
       - name: Deploy dist/ to Hostinger over FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5

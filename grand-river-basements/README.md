@@ -13,6 +13,7 @@ build.js                  ← run this to (re)build the website
 src/
   template.html           ← the homepage
   pages.js                ← wording for city, service and guide pages, and every FAQ
+  assistant/              ← chat assistant (edit its answers in business.js)
   partials/               ← shared top, estimate form and footer
   htaccess                ← web server rules (becomes dist/.htaccess)
   styles.css              ← the design
